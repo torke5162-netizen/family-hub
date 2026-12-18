@@ -345,9 +345,12 @@ useEffect(() => {
             setMyLocation(coords);
             setLocStatus('ok');
             safeSetStorage('family_hub_my_location', JSON.stringify(coords));
-         fetchCityName(coords.lat, coords.lng);
+        
+            fetchCityName(coords.lat, coords.lng);
 fetchPrayerTimes(coords.lat, coords.lng);   addToast('تم تحديث موقعك الجغرافي بنجاح')
-          () => {
+addToast('تم تحديد موقعك الجغرافي بنجاح');
+},        
+  () => {
             setLocStatus('denied');
             addToast('تعذر تحديد الموقع. تأكد من السماح للمتصفح بالوصول للموقع.', 'error');
           },
