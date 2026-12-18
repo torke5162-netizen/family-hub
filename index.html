@@ -15,11 +15,14 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: 'IBM Plex Sans Arabic', sans-serif; }
-    .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+    .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem); }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-thumb { background: rgba(212,175,55,0.4); border-radius: 999px; }
   </style>
 </head>
-<body class="bg-[#071f19] text-[#f5f2eb] min-h-screen">
-  <!-- شاشة التحميل الإجبارية (تظهر فقط في المتصفح) -->
+<body class="bg-[#071f19] text-[#f5f2eb] min-h-screen transition-colors duration-200">
+
+  <!-- 1. شاشة التحميل الإجبارية للآيفون (تظهر في Safari فقط) -->
   <div id="installGate" class="fixed inset-0 z-[100] bg-[#071f19] flex items-center justify-center p-4 hidden">
     <div class="w-full max-w-md rounded-3xl bg-[#0b2e25] border border-amber-500/40 p-6 shadow-2xl text-center space-y-5">
       <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-900 border border-amber-400/50 flex items-center justify-center text-3xl">📲</div>
@@ -38,7 +41,8 @@
       </p>
     </div>
   </div>
-  <!-- شاشة كتابة الاسم (أول مرة فقط) -->
+
+  <!-- 2. شاشة كتابة الاسم (أول مرة فقط) -->
   <div id="welcomeScreen" class="fixed inset-0 z-50 bg-[#071f19] flex items-center justify-center p-4 hidden">
     <div class="w-full max-w-md rounded-3xl bg-[#0b2e25] border border-amber-500/30 p-6 shadow-2xl text-center space-y-5">
       <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-900 border border-amber-400/50 flex items-center justify-center text-3xl">🏡</div>
@@ -58,11 +62,11 @@
     </div>
   </div>
 
-  <!-- التطبيق الرئيسي -->
-  <div id="app" class="max-w-5xl mx-auto p-4 pb-24 space-y-5 hidden">
+  <!-- 3. التطبيق الرئيسي -->
+  <div id="app" class="max-w-5xl mx-auto p-4 pb-28 space-y-5 hidden">
 
     <!-- الهيدر -->
-    <header class="rounded-3xl bg-[#0b2e25] border border-amber-500/20 p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+    <header class="rounded-3xl bg-[#0b2e25] border border-amber-500/25 p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
       <div class="flex items-center gap-3">
         <div class="w-12 h-12 rounded-2xl bg-emerald-900 border border-amber-400/40 flex items-center justify-center text-2xl">🏡</div>
         <div>
@@ -74,7 +78,7 @@
       <div class="flex items-center gap-2">
         <button onclick="installIOS()"
           class="px-3 py-2 rounded-xl bg-amber-500 text-emerald-950 text-xs font-bold hover:bg-amber-400 transition">
-          📲 تحميل للآيفون
+          📲 للآيفون
         </button>
         <button onclick="toggleTheme()"
           class="px-3 py-2 rounded-xl bg-emerald-900 border border-emerald-700 text-xs font-bold text-stone-200">
@@ -83,99 +87,139 @@
       </div>
     </header>
 
-    <!-- التنقل -->
-    <nav class="flex gap-2 overflow-x-auto pb-1">
-      <button onclick="showTab('home')" id="tab-home" class="tab-btn px-4 py-2 rounded-xl bg-amber-500 text-emerald-950 font-bold text-sm whitespace-nowrap">الرئيسية</button>
-      <button onclick="showTab('chat')" id="tab-chat" class="tab-btn px-4 py-2 rounded-xl bg-[#0b2e25] border border-emerald-800 text-stone-200 font-bold text-sm whitespace-nowrap">المحادثة والمتصلين</button>
-      <button onclick="showTab('location')" id="tab-location" class="tab-btn px-4 py-2 rounded-xl bg-[#0b2e25] border border-emerald-800 text-stone-200 font-bold text-sm whitespace-nowrap">موقعي الجغرافي</button>
-    </nav>
+    <!-- محتوى الصفحات -->
+    <main id="mainContent" class="space-y-4">
 
-    <!-- تبويب الرئيسية -->
-    <section id="section-home" class="space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="rounded-2xl bg-[#0b2e25] border border-emerald-800 p-4">
-          <p class="text-xs text-stone-400">التاريخ اليوم</p>
-          <p id="todayDate" class="text-sm font-bold text-amber-400 mt-1"></p>
-        </div>
-        <div class="rounded-2xl bg-[#0b2e25] border border-emerald-800 p-4">
-          <p class="text-xs text-stone-400">حالة الاتصال</p>
-          <p class="text-sm font-bold text-emerald-400 mt-1 flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> متصل الآن
-          </p>
-        </div>
-        <div class="rounded-2xl bg-[#0b2e25] border border-emerald-800 p-4">
-          <p class="text-xs text-stone-400">حالة الموقع</p>
-          <p id="homeLocStatus" class="text-sm font-bold text-stone-200 mt-1">غير محدد بعد</p>
-        </div>
-      </div>
-
-      <div class="rounded-3xl bg-[#0b2e25] border border-emerald-800 p-5">
-        <h2 class="font-bold text-amber-400 mb-3">الأقسام الرئيسية</h2>
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center text-xs font-semibold">
-          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">👥 دليل الأفراد</div>
-          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">🤝 طلبات العائلة</div>
-          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">💰 المصروفات</div>
-          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">🔍 المفقودات</div>
-          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">📢 الإعلانات</div>
-          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">📅 الحجوزات</div>
-          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">📚 المكتبة</div>
-          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">🪪 البطاقة الرقمية</div>
-          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">🗳️ التصويت</div>
-          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">🏆 الإنجازات</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- تبويب المحادثة والمتصلين -->
-    <section id="section-chat" class="space-y-4 hidden">
-      <div class="rounded-3xl bg-[#0b2e25] border border-emerald-800 p-4 flex flex-col h-[60vh]">
-        <div class="flex items-center justify-between border-b border-emerald-800 pb-3 mb-3">
-          <h2 class="font-bold text-amber-400">محادثة العائلة المباشرة</h2>
-          <span class="text-xs text-emerald-400 font-bold">● متصل الآن</span>
-        </div>
-
-        <div id="messagesList" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
-
-        <div class="flex gap-2 mt-3 pt-3 border-t border-emerald-800">
-          <input id="chatInput" type="text" placeholder="اكتب رسالتك هنا..."
-            onkeydown="if(event.key==='Enter') sendMessage()"
-            class="flex-1 rounded-xl bg-[#061c16] border border-emerald-700 px-3 py-2.5 text-sm text-white placeholder-stone-500 focus:outline-none focus:border-amber-400" />
-          <button onclick="sendMessage()"
-            class="px-5 py-2.5 rounded-xl bg-amber-500 text-emerald-950 font-bold text-sm hover:bg-amber-400">
-            إرسال
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- تبويب الموقع الجغرافي -->
-    <section id="section-location" class="space-y-4 hidden">
-      <div class="rounded-3xl bg-[#0b2e25] border border-amber-500/30 p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="font-bold text-amber-400">موقعي الجغرافي (GPS)</h2>
-            <p id="locDetails" class="text-xs text-stone-300 mt-1">اضغط على «تحديث موقعي الآن» لتحديد موقعك الحقيقي.</p>
+      <!-- الصفحة الرئيسية -->
+      <section id="page-home" class="page-section space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="rounded-2xl bg-[#0b2e25] border border-emerald-800/80 p-4">
+            <p class="text-xs text-stone-400">التاريخ اليوم</p>
+            <p id="todayDate" class="text-sm font-bold text-amber-400 mt-1"></p>
           </div>
-          <button id="toggleHideLocBtn" onclick="toggleHideLocation()"
-            class="px-4 py-2 rounded-xl bg-stone-700 text-white text-xs font-bold">
-            إخفاء موقعي
-          </button>
+          <div class="rounded-2xl bg-[#0b2e25] border border-emerald-800/80 p-4">
+            <p class="text-xs text-stone-400">حالة الاتصال</p>
+            <p class="text-sm font-bold text-emerald-400 mt-1 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> متصل الآن
+            </p>
+          </div>
+          <div class="rounded-2xl bg-[#0b2e25] border border-emerald-800/80 p-4 cursor-pointer" onclick="openPage('location')">
+            <p class="text-xs text-stone-400">حالة الموقع</p>
+            <p id="homeLocStatus" class="text-sm font-bold text-stone-200 mt-1">غير محدد بعد</p>
+          </div>
         </div>
 
-        <div class="flex flex-wrap gap-2">
-          <button onclick="updateMyLocation()"
-            class="px-4 py-2.5 rounded-xl bg-amber-500 text-emerald-950 text-sm font-bold hover:bg-amber-400">
-            📍 تحديث موقعي الآن
-          </button>
-          <a id="openMapLink" href="#" target="_blank" rel="noopener noreferrer"
-            class="hidden px-4 py-2.5 rounded-xl border border-emerald-500/50 text-emerald-300 text-sm font-bold">
-            فتح موقعي على خرائط Google
-          </a>
+        <div class="rounded-3xl bg-[#0b2e25] border border-emerald-800/80 p-5">
+          <h2 class="font-bold text-amber-400 mb-3">الأقسام الرئيسية</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center text-xs font-semibold">
+            <button onclick="openPage('members')" class="rounded-2xl bg-[#061c16] hover:border-amber-400 border border-emerald-800/80 p-3.5 transition">👥<div class="mt-1">دليل الأفراد</div></button>
+            <button onclick="openPage('requests')" class="rounded-2xl bg-[#061c16] hover:border-amber-400 border border-emerald-800/80 p-3.5 transition">🤝<div class="mt-1">طلبات العائلة</div></button>
+            <button onclick="openPage('expenses')" class="rounded-2xl bg-[#061c16] hover:border-amber-400 border border-emerald-800/80 p-3.5 transition">💰<div class="mt-1">المصروفات</div></button>
+            <button onclick="openPage('lost')" class="rounded-2xl bg-[#061c16] hover:border-amber-400 border border-emerald-800/80 p-3.5 transition">🔍<div class="mt-1">المفقودات</div></button>
+            <button onclick="openPage('announcements')" class="rounded-2xl bg-[#061c16] hover:border-amber-400 border border-emerald-800/80 p-3.5 transition">📢<div class="mt-1">الإعلانات</div></button>
+            <button onclick="openPage('bookings')" class="rounded-2xl bg-[#061c16] hover:border-amber-400 border border-emerald-800/80 p-3.5 transition">📅<div class="mt-1">الحجوزات</div></button>
+            <button onclick="openPage('library')" class="rounded-2xl bg-[#061c16] hover:border-amber-400 border border-emerald-800/80 p-3.5 transition">📚<div class="mt-1">المكتبة</div></button>
+            <button onclick="openPage('card')" class="rounded-2xl bg-[#061c16] hover:border-amber-400 border border-emerald-800/80 p-3.5 transition">🪪<div class="mt-1">البطاقة الرقمية</div></button>
+            <button onclick="openPage('polls')" class="rounded-2xl bg-[#061c16] hover:border-amber-400 border border-emerald-800/80 p-3.5 transition">🗳️<div class="mt-1">التصويت</div></button>
+            <button onclick="openPage('achievements')" class="rounded-2xl bg-[#061c16] hover:border-amber-400 border border-emerald-800/80 p-3.5 transition">🏆<div class="mt-1">الإنجازات</div></button>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
+      <!-- صفحة المحادثة المباشرة -->
+      <section id="page-chat" class="page-section hidden">
+        <div class="rounded-3xl bg-[#0b2e25] border border-emerald-800 p-4 flex flex-col h-[65vh]">
+          <div class="flex items-center justify-between border-b border-emerald-800 pb-3 mb-3">
+            <h2 class="font-bold text-amber-400">💬 محادثة العائلة المباشرة</h2>
+            <span class="text-xs text-emerald-400 font-bold">● متصل الآن</span>
+          </div>
+          <div id="messagesList" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+          <div class="flex gap-2 mt-3 pt-3 border-t border-emerald-800">
+            <input id="chatInput" type="text" placeholder="اكتب رسالتك هنا..."
+              onkeydown="if(event.key==='Enter') sendMessage()"
+              class="flex-1 rounded-xl bg-[#061c16] border border-emerald-700 px-3 py-2.5 text-sm text-white placeholder-stone-500 focus:outline-none focus:border-amber-400" />
+            <button onclick="sendMessage()"
+              class="px-5 py-2.5 rounded-xl bg-amber-500 text-emerald-950 font-bold text-sm hover:bg-amber-400">إرسال</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- صفحة الموقع الجغرافي -->
+      <section id="page-location" class="page-section hidden">
+        <div class="rounded-3xl bg-[#0b2e25] border border-amber-500/30 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-bold text-amber-400">📍 موقعي الجغرافي (GPS)</h2>
+              <p id="locDetails" class="text-xs text-stone-300 mt-1">اضغط على «تحديث موقعي الآن» لتحديد موقعك الحقيقي.</p>
+            </div>
+            <button id="toggleHideLocBtn" onclick="toggleHideLocation()"
+              class="px-4 py-2 rounded-xl bg-stone-700 text-white text-xs font-bold">إخفاء موقعي</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="updateMyLocation()"
+              class="px-4 py-2.5 rounded-xl bg-amber-500 text-emerald-950 text-sm font-bold hover:bg-amber-400">تحديث موقعي الآن</button>
+            <a id="openMapLink" href="#" target="_blank" rel="noopener noreferrer"
+              class="hidden px-4 py-2.5 rounded-xl border border-emerald-500/50 text-emerald-300 text-sm font-bold">فتح على خرائط Google</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- صفحة عامة للأقسام الـ 10 الديناميكية -->
+      <section id="page-module" class="page-section hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 id="moduleTitle" class="text-xl font-bold text-amber-400"></h2>
+          <button onclick="openPage('home')" class="px-3 py-1.5 rounded-xl bg-[#0b2e25] border border-emerald-700 text-xs font-bold">رجوع للرئيسية</button>
+        </div>
+
+        <!-- نموذج إضافة سريع -->
+        <div id="moduleFormBox" class="rounded-3xl bg-[#0b2e25] border border-emerald-800 p-4 space-y-3">
+          <input id="modField1" type="text" placeholder="العنوان"
+            class="w-full rounded-xl bg-[#061c16] border border-emerald-700 px-3 py-2.5 text-sm text-white placeholder-stone-500 focus:outline-none focus:border-amber-400" />
+          <input id="modField2" type="text" placeholder="التفاصيل أو المبلغ"
+            class="w-full rounded-xl bg-[#061c16] border border-emerald-700 px-3 py-2.5 text-sm text-white placeholder-stone-500 focus:outline-none focus:border-amber-400" />
+          <button onclick="addModuleItem()"
+            class="w-full rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 font-bold py-2.5 text-sm">إضافة وحفظ</button>
+        </div>
+
+        <!-- ملخص (للمصروفات) -->
+        <div id="moduleSummary" class="hidden rounded-2xl bg-emerald-900/50 border border-amber-500/30 p-3 text-sm font-bold text-amber-300"></div>
+
+        <!-- قائمة العناصر -->
+        <div id="moduleList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- البطاقة الرقمية -->
+      <section id="page-card" class="page-section hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl font-bold text-amber-400">🪪 البطاقة العائلية الرقمية</h2>
+          <button onclick="openPage('home')" class="px-3 py-1.5 rounded-xl bg-[#0b2e25] border border-emerald-700 text-xs font-bold">رجوع للرئيسية</button>
+        </div>
+        <div class="max-w-sm mx-auto rounded-3xl bg-gradient-to-br from-emerald-900 via-[#0b2e25] to-[#061c16] border-2 border-amber-400/60 p-6 shadow-2xl space-y-4 text-center">
+          <div class="w-20 h-20 mx-auto rounded-full bg-emerald-950 border-2 border-amber-400 flex items-center justify-center text-4xl">👤</div>
+          <div>
+            <p class="text-xs text-amber-400 font-semibold">بطاقة عضوية عائلة</p>
+            <h3 id="cardUserName" class="text-2xl font-bold text-white mt-1"></h3>
+            <p class="text-xs text-stone-300 mt-1">دليل العائلة | Family Hub</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs bg-black/20 rounded-2xl p-3">
+            <div><span class="text-stone-400">رقم العضوية</span><div class="font-bold text-amber-300 mt-0.5">FH-1024</div></div>
+            <div><span class="text-stone-400">الحالة</span><div class="font-bold text-emerald-400 mt-0.5">عضو موثق</div></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
   </div>
+
+  <!-- شريط التنقل السفلي للجوال -->
+  <nav id="bottomNav" class="fixed bottom-0 inset-x-0 z-40 bg-[#0b2e25]/95 backdrop-blur border-t border-amber-500/20 px-2 pt-2 safe-bottom hidden">
+    <div class="max-w-md mx-auto grid grid-cols-4 gap-1 text-center text-[11px] font-bold">
+      <button onclick="openPage('home')" class="nav-btn py-2 rounded-xl text-amber-400">🏠<div>الرئيسية</div></button>
+      <button onclick="openPage('chat')" class="nav-btn py-2 rounded-xl text-stone-300">💬<div>المحادثة</div></button>
+      <button onclick="openPage('location')" class="nav-btn py-2 rounded-xl text-stone-300">📍<div>الموقع</div></button>
+      <button onclick="openPage('card')" class="nav-btn py-2 rounded-xl text-stone-300">🪪<div>بطاقتي</div></button>
+    </div>
+  </nav>
 
   <script>
     const STORAGE_NAME = 'fh_user_name';
@@ -183,27 +227,47 @@
     const STORAGE_HIDE_LOC = 'fh_hide_location';
     const STORAGE_LOC = 'fh_last_location';
 
+    const MODULES_CONFIG = {
+      members: { title: '👥 دليل أفراد العائلة', p1: 'اسم الفرد', p2: 'المدينة / التخصص / الوظيفة' },
+      requests: { title: '🤝 طلبات العائلة', p1: 'عنوان الطلب', p2: 'وصف الطلب ودرجة الأهمية' },
+      expenses: { title: '💰 إدارة المصروفات', p1: 'اسم المصروف', p2: 'المبلغ بالريال السعودي (مثال: 150)', isExpense: true },
+      lost: { title: '🔍 مفقودات العائلة', p1: 'اسم الغرض', p2: 'مكان الفقدان أو الوصف' },
+      announcements: { title: '📢 مركز الإعلانات', p1: 'عنوان الإعلان', p2: 'نص الإعلان' },
+      bookings: { title: '📅 حجوزات العائلة', p1: 'المكان (استراحة / شاليه / مخيم)', p2: 'اليوم والوقت' },
+      library: { title: '📚 مكتبة العائلة', p1: 'اسم الملف أو الكتاب', p2: 'الرابط أو التصنيف' },
+      polls: { title: '🗳️ تصويت العائلة', p1: 'سؤال التصويت', p2: 'الخيارات (افصل بينها بفاصلة)' },
+      achievements: { title: '🏆 سجل الإنجازات', p1: 'عنوان الإنجاز', p2: 'اسم صاحبه والتفاصيل' }
+    };
+
     let currentUser = '';
+    let currentModule = '';
     let hideLocation = false;
     let isLight = false;
 
-    function safeGet(key, fallback = '') {
-      try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
-    }
-    function safeSet(key, val) {
-      try { localStorage.setItem(key, val); } catch {}
+    function safeGet(k, f = '') { try { return localStorage.getItem(k) ?? f; } catch { return f; } }
+    function safeSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+
+    function isRunningStandalone() {
+      return window.navigator.standalone === true ||
+             window.matchMedia('(display-mode: standalone)').matches;
     }
 
     function initApp() {
+      // شاشة التحميل الإجبارية في Safari
+      if (!isRunningStandalone()) {
+        document.getElementById('installGate').classList.remove('hidden');
+        return;
+      }
+
       currentUser = safeGet(STORAGE_NAME, '').trim();
       hideLocation = safeGet(STORAGE_HIDE_LOC, 'false') === 'true';
 
+      // تاريخ هجري + ميلادي صحيح بدون تكرار
       const today = new Date();
       try {
-        document.getElementById('todayDate').textContent =
-          today.toLocaleDateString('ar-SA-u-ca-islamic', { day: 'numeric', month: 'long', year: 'numeric' }) +
-          ' | ' +
-          today.toLocaleDateString('ar-SA', { day: 'numeric', month: 'long', year: 'numeric' });
+        const hijri = today.toLocaleDateString('ar-SA-u-ca-islamic', { day: 'numeric', month: 'long', year: 'numeric' });
+        const greg = today.toLocaleDateString('ar-SA-u-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric' });
+        document.getElementById('todayDate').textContent = `${hijri} | ${greg}`;
       } catch {
         document.getElementById('todayDate').textContent = today.toDateString();
       }
@@ -228,19 +292,84 @@
 
     function enterApp() {
       document.getElementById('headerUserName').textContent = currentUser;
+      document.getElementById('cardUserName').textContent = currentUser;
       document.getElementById('app').classList.remove('hidden');
+      document.getElementById('bottomNav').classList.remove('hidden');
     }
 
-    function showTab(tab) {
-      ['home', 'chat', 'location'].forEach(t => {
-        document.getElementById('section-' + t).classList.toggle('hidden', t !== tab);
-        const btn = document.getElementById('tab-' + t);
-        if (t === tab) {
-          btn.className = 'tab-btn px-4 py-2 rounded-xl bg-amber-500 text-emerald-950 font-bold text-sm whitespace-nowrap';
-        } else {
-          btn.className = 'tab-btn px-4 py-2 rounded-xl bg-[#0b2e25] border border-emerald-800 text-stone-200 font-bold text-sm whitespace-nowrap';
-        }
+    function openPage(page) {
+      document.querySelectorAll('.page-section').forEach(el => el.classList.add('hidden'));
+
+      if (MODULES_CONFIG[page]) {
+        currentModule = page;
+        const cfg = MODULES_CONFIG[page];
+        document.getElementById('moduleTitle').textContent = cfg.title;
+        document.getElementById('modField1').placeholder = cfg.p1;
+        document.getElementById('modField2').placeholder = cfg.p2;
+        document.getElementById('page-module').classList.remove('hidden');
+        renderModuleItems();
+      } else {
+        document.getElementById('page-' + page).classList.remove('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function getModuleData(key) {
+      try { return JSON.parse(safeGet('fh_mod_' + key, '[]')) || []; } catch { return []; }
+    }
+
+    function addModuleItem() {
+      const f1 = document.getElementById('modField1').value.trim();
+      const f2 = document.getElementById('modField2').value.trim();
+      if (!f1) { alert('الرجاء كتابة العنوان أولاً'); return; }
+      const list = getModuleData(currentModule);
+      list.unshift({
+        id: Date.now(),
+        title: f1,
+        detail: f2,
+        author: currentUser || 'عضو',
+        date: new Date().toLocaleDateString('ar-SA-u-ca-gregory')
       });
+      safeSet('fh_mod_' + currentModule, JSON.stringify(list));
+      document.getElementById('modField1').value = '';
+      document.getElementById('modField2').value = '';
+      renderModuleItems();
+    }
+
+    function deleteModuleItem(id) {
+      const list = getModuleData(currentModule).filter(item => item.id !== id);
+      safeSet('fh_mod_' + currentModule, JSON.stringify(list));
+      renderModuleItems();
+    }
+
+    function renderModuleItems() {
+      const list = getModuleData(currentModule);
+      const container = document.getElementById('moduleList');
+      const summary = document.getElementById('moduleSummary');
+
+      if (MODULES_CONFIG[currentModule]?.isExpense) {
+        const total = list.reduce((sum, item) => sum + (parseFloat(item.detail) || 0), 0);
+        summary.textContent = `إجمالي المصروفات المسجلة: ${total.toLocaleString('ar-SA')} ريال سعودي`;
+        summary.classList.remove('hidden');
+      } else {
+        summary.classList.add('hidden');
+      }
+
+      if (!list.length) {
+        container.innerHTML = '<div class="rounded-2xl bg-[#0b2e25] border border-emerald-800/50 p-6 text-center text-xs text-stone-400">لا توجد بيانات مسجلة في هذا القسم بعد. أضف أول عنصر بالأعلى!</div>';
+        return;
+      }
+
+      container.innerHTML = list.map(item => `
+        <div class="rounded-2xl bg-[#0b2e25] border border-emerald-800 p-4 flex items-start justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-white text-sm">${item.title}</h3>
+            ${item.detail ? `<p class="text-xs text-stone-300 mt-1">${item.detail}${MODULES_CONFIG[currentModule]?.isExpense ? ' ريال' : ''}</p>` : ''}
+            <p class="text-[10px] text-amber-400/80 mt-2">بواسطة: ${item.author} • ${item.date}</p>
+          </div>
+          <button onclick="deleteModuleItem(${item.id})" class="text-xs text-red-400 hover:text-red-300 px-2 py-1 rounded-lg bg-red-950/40">حذف</button>
+        </div>
+      `).join('');
     }
 
     function toggleTheme() {
@@ -333,14 +462,8 @@
     }
 
     function updateMyLocation() {
-      if (hideLocation) {
-        alert('موقعك مخفي حالياً. اضغط «إظهار موقعي» أولاً.');
-        return;
-      }
-      if (!navigator.geolocation) {
-        alert('جهازك أو المتصفح لا يدعم تحديد الموقع.');
-        return;
-      }
+      if (hideLocation) { alert('موقعك مخفي حالياً. اضغط «إظهار موقعي» أولاً.'); return; }
+      if (!navigator.geolocation) { alert('جهازك لا يدعم تحديد الموقع.'); return; }
       document.getElementById('locDetails').textContent = 'جاري تحديد موقعك...';
       navigator.geolocation.getCurrentPosition(
         (pos) => {
