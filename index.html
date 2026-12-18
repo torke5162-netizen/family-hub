@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>دليل العائلة | Family Hub</title>
+  <meta name="theme-color" content="#064e3b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="دليل العائلة" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'IBM Plex Sans Arabic', sans-serif; }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+  </style>
+</head>
+<body class="bg-[#071f19] text-[#f5f2eb] min-h-screen">
+
+  <!-- شاشة كتابة الاسم (أول مرة فقط) -->
+  <div id="welcomeScreen" class="fixed inset-0 z-50 bg-[#071f19] flex items-center justify-center p-4 hidden">
+    <div class="w-full max-w-md rounded-3xl bg-[#0b2e25] border border-amber-500/30 p-6 shadow-2xl text-center space-y-5">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-900 border border-amber-400/50 flex items-center justify-center text-3xl">🏡</div>
+      <div>
+        <h1 class="text-2xl font-bold text-amber-400">دليل العائلة | Family Hub</h1>
+        <p class="text-sm text-stone-300 mt-1">عائلتنا أقرب، وخدماتنا أسهل.</p>
+      </div>
+      <div class="text-right space-y-2">
+        <label class="block text-sm font-semibold text-stone-200">اكتب اسمك للدخول (يُحفظ مرة واحدة فقط)</label>
+        <input id="nameInput" type="text" placeholder="مثال: تركي"
+          class="w-full rounded-xl bg-[#061c16] border border-emerald-700 px-4 py-3 text-white placeholder-stone-500 focus:outline-none focus:border-amber-400" />
+      </div>
+      <button onclick="saveUserName()"
+        class="w-full rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 font-bold py-3 transition">
+        دخول إلى دليل العائلة
+      </button>
+    </div>
+  </div>
+
+  <!-- التطبيق الرئيسي -->
+  <div id="app" class="max-w-5xl mx-auto p-4 pb-24 space-y-5 hidden">
+
+    <!-- الهيدر -->
+    <header class="rounded-3xl bg-[#0b2e25] border border-amber-500/20 p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-900 border border-amber-400/40 flex items-center justify-center text-2xl">🏡</div>
+        <div>
+          <h1 class="text-lg font-bold text-amber-400">دليل العائلة</h1>
+          <p class="text-xs text-stone-300">أهلاً بك يا <span id="headerUserName" class="font-bold text-white"></span></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="installIOS()"
+          class="px-3 py-2 rounded-xl bg-amber-500 text-emerald-950 text-xs font-bold hover:bg-amber-400 transition">
+          📲 تحميل للآيفون
+        </button>
+        <button onclick="toggleTheme()"
+          class="px-3 py-2 rounded-xl bg-emerald-900 border border-emerald-700 text-xs font-bold text-stone-200">
+          🌓 المظهر
+        </button>
+      </div>
+    </header>
+
+    <!-- التنقل -->
+    <nav class="flex gap-2 overflow-x-auto pb-1">
+      <button onclick="showTab('home')" id="tab-home" class="tab-btn px-4 py-2 rounded-xl bg-amber-500 text-emerald-950 font-bold text-sm whitespace-nowrap">الرئيسية</button>
+      <button onclick="showTab('chat')" id="tab-chat" class="tab-btn px-4 py-2 rounded-xl bg-[#0b2e25] border border-emerald-800 text-stone-200 font-bold text-sm whitespace-nowrap">المحادثة والمتصلين</button>
+      <button onclick="showTab('location')" id="tab-location" class="tab-btn px-4 py-2 rounded-xl bg-[#0b2e25] border border-emerald-800 text-stone-200 font-bold text-sm whitespace-nowrap">موقعي الجغرافي</button>
+    </nav>
+
+    <!-- تبويب الرئيسية -->
+    <section id="section-home" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="rounded-2xl bg-[#0b2e25] border border-emerald-800 p-4">
+          <p class="text-xs text-stone-400">التاريخ اليوم</p>
+          <p id="todayDate" class="text-sm font-bold text-amber-400 mt-1"></p>
+        </div>
+        <div class="rounded-2xl bg-[#0b2e25] border border-emerald-800 p-4">
+          <p class="text-xs text-stone-400">حالة الاتصال</p>
+          <p class="text-sm font-bold text-emerald-400 mt-1 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> متصل الآن
+          </p>
+        </div>
+        <div class="rounded-2xl bg-[#0b2e25] border border-emerald-800 p-4">
+          <p class="text-xs text-stone-400">حالة الموقع</p>
+          <p id="homeLocStatus" class="text-sm font-bold text-stone-200 mt-1">غير محدد بعد</p>
+        </div>
+      </div>
+
+      <div class="rounded-3xl bg-[#0b2e25] border border-emerald-800 p-5">
+        <h2 class="font-bold text-amber-400 mb-3">الأقسام الرئيسية</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center text-xs font-semibold">
+          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">👥 دليل الأفراد</div>
+          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">🤝 طلبات العائلة</div>
+          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">💰 المصروفات</div>
+          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">🔍 المفقودات</div>
+          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">📢 الإعلانات</div>
+          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">📅 الحجوزات</div>
+          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">📚 المكتبة</div>
+          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">🪪 البطاقة الرقمية</div>
+          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">🗳️ التصويت</div>
+          <div class="rounded-2xl bg-[#061c16] border border-emerald-800/80 p-3">🏆 الإنجازات</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- تبويب المحادثة والمتصلين -->
+    <section id="section-chat" class="space-y-4 hidden">
+      <div class="rounded-3xl bg-[#0b2e25] border border-emerald-800 p-4 flex flex-col h-[60vh]">
+        <div class="flex items-center justify-between border-b border-emerald-800 pb-3 mb-3">
+          <h2 class="font-bold text-amber-400">محادثة العائلة المباشرة</h2>
+          <span class="text-xs text-emerald-400 font-bold">● متصل الآن</span>
+        </div>
+
+        <div id="messagesList" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+
+        <div class="flex gap-2 mt-3 pt-3 border-t border-emerald-800">
+          <input id="chatInput" type="text" placeholder="اكتب رسالتك هنا..."
+            onkeydown="if(event.key==='Enter') sendMessage()"
+            class="flex-1 rounded-xl bg-[#061c16] border border-emerald-700 px-3 py-2.5 text-sm text-white placeholder-stone-500 focus:outline-none focus:border-amber-400" />
+          <button onclick="sendMessage()"
+            class="px-5 py-2.5 rounded-xl bg-amber-500 text-emerald-950 font-bold text-sm hover:bg-amber-400">
+            إرسال
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- تبويب الموقع الجغرافي -->
+    <section id="section-location" class="space-y-4 hidden">
+      <div class="rounded-3xl bg-[#0b2e25] border border-amber-500/30 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-amber-400">موقعي الجغرافي (GPS)</h2>
+            <p id="locDetails" class="text-xs text-stone-300 mt-1">اضغط على «تحديث موقعي الآن» لتحديد موقعك الحقيقي.</p>
+          </div>
+          <button id="toggleHideLocBtn" onclick="toggleHideLocation()"
+            class="px-4 py-2 rounded-xl bg-stone-700 text-white text-xs font-bold">
+            إخفاء موقعي
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="updateMyLocation()"
+            class="px-4 py-2.5 rounded-xl bg-amber-500 text-emerald-950 text-sm font-bold hover:bg-amber-400">
+            📍 تحديث موقعي الآن
+          </button>
+          <a id="openMapLink" href="#" target="_blank" rel="noopener noreferrer"
+            class="hidden px-4 py-2.5 rounded-xl border border-emerald-500/50 text-emerald-300 text-sm font-bold">
+            فتح موقعي على خرائط Google
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const STORAGE_NAME = 'fh_user_name';
+    const STORAGE_MSGS = 'fh_messages';
+    const STORAGE_HIDE_LOC = 'fh_hide_location';
+    const STORAGE_LOC = 'fh_last_location';
+
+    let currentUser = '';
+    let hideLocation = false;
+    let isLight = false;
+
+    function safeGet(key, fallback = '') {
+      try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
+    }
+    function safeSet(key, val) {
+      try { localStorage.setItem(key, val); } catch {}
+    }
+
+    function initApp() {
+      currentUser = safeGet(STORAGE_NAME, '').trim();
+      hideLocation = safeGet(STORAGE_HIDE_LOC, 'false') === 'true';
+
+      const today = new Date();
+      try {
+        document.getElementById('todayDate').textContent =
+          today.toLocaleDateString('ar-SA-u-ca-islamic', { day: 'numeric', month: 'long', year: 'numeric' }) +
+          ' | ' +
+          today.toLocaleDateString('ar-SA', { day: 'numeric', month: 'long', year: 'numeric' });
+      } catch {
+        document.getElementById('todayDate').textContent = today.toDateString();
+      }
+
+      if (!currentUser) {
+        document.getElementById('welcomeScreen').classList.remove('hidden');
+      } else {
+        enterApp();
+      }
+      renderLocationUI();
+      renderMessages();
+    }
+
+    function saveUserName() {
+      const val = document.getElementById('nameInput').value.trim();
+      if (!val) { alert('الرجاء كتابة اسمك أولاً'); return; }
+      currentUser = val;
+      safeSet(STORAGE_NAME, val);
+      document.getElementById('welcomeScreen').classList.add('hidden');
+      enterApp();
+    }
+
+    function enterApp() {
+      document.getElementById('headerUserName').textContent = currentUser;
+      document.getElementById('app').classList.remove('hidden');
+    }
+
+    function showTab(tab) {
+      ['home', 'chat', 'location'].forEach(t => {
+        document.getElementById('section-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        if (t === tab) {
+          btn.className = 'tab-btn px-4 py-2 rounded-xl bg-amber-500 text-emerald-950 font-bold text-sm whitespace-nowrap';
+        } else {
+          btn.className = 'tab-btn px-4 py-2 rounded-xl bg-[#0b2e25] border border-emerald-800 text-stone-200 font-bold text-sm whitespace-nowrap';
+        }
+      });
+    }
+
+    function toggleTheme() {
+      isLight = !isLight;
+      document.body.classList.toggle('bg-[#f5f2eb]', isLight);
+      document.body.classList.toggle('text-emerald-950', isLight);
+      document.body.classList.toggle('bg-[#071f19]', !isLight);
+      document.body.classList.toggle('text-[#f5f2eb]', !isLight);
+    }
+
+    function installIOS() {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      if (!isIOS) {
+        alert('هذا التحميل مخصص لأجهزة iPhone و iPad فقط. افتح الرابط من Safari على الآيفون.');
+        return;
+      }
+      window.location.href = './familyhub.mobileconfig';
+    }
+
+    function getMessages() {
+      try { return JSON.parse(safeGet(STORAGE_MSGS, '[]')) || []; } catch { return []; }
+    }
+
+    function renderMessages() {
+      const list = document.getElementById('messagesList');
+      const msgs = getMessages();
+      if (!msgs.length) {
+        list.innerHTML = '<p class="text-center text-xs text-stone-400 my-8">لا توجد رسائل بعد. ابدأ المحادثة!</p>';
+        return;
+      }
+      list.innerHTML = msgs.map(m => `
+        <div class="rounded-2xl p-3 max-w-[85%] ${m.sender === currentUser ? 'bg-emerald-800 mr-auto' : 'bg-[#061c16] ml-auto'} border border-emerald-700/50">
+          <div class="flex items-center justify-between gap-3 mb-1">
+            <span class="text-[11px] font-bold text-amber-400">${m.sender}</span>
+            <span class="text-[10px] text-stone-400">${m.time}</span>
+          </div>
+          <p class="text-sm text-white">${m.text}</p>
+        </div>
+      `).join('');
+      list.scrollTop = list.scrollHeight;
+    }
+
+    function sendMessage() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      const msgs = getMessages();
+      const time = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+      msgs.push({ sender: currentUser || 'عضو', text, time });
+      safeSet(STORAGE_MSGS, JSON.stringify(msgs));
+      input.value = '';
+      renderMessages();
+    }
+
+    function toggleHideLocation() {
+      hideLocation = !hideLocation;
+      safeSet(STORAGE_HIDE_LOC, String(hideLocation));
+      renderLocationUI();
+    }
+
+    function renderLocationUI() {
+      const btn = document.getElementById('toggleHideLocBtn');
+      const details = document.getElementById('locDetails');
+      const link = document.getElementById('openMapLink');
+      const homeStatus = document.getElementById('homeLocStatus');
+
+      let saved = null;
+      try { saved = JSON.parse(safeGet(STORAGE_LOC, 'null')); } catch {}
+
+      if (hideLocation) {
+        btn.textContent = 'إظهار موقعي';
+        btn.className = 'px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold';
+        details.textContent = 'موقعك مخفي حالياً عن أفراد العائلة.';
+        homeStatus.textContent = 'مخفي';
+        link.classList.add('hidden');
+      } else {
+        btn.textContent = 'إخفاء موقعي';
+        btn.className = 'px-4 py-2 rounded-xl bg-stone-700 text-white text-xs font-bold';
+        if (saved && saved.lat && saved.lng) {
+          details.textContent = `تم التحديد: ${saved.lat}, ${saved.lng}`;
+          homeStatus.textContent = `${saved.lat}, ${saved.lng}`;
+          link.href = `https://maps.google.com/?q=${saved.lat},${saved.lng}`;
+          link.classList.remove('hidden');
+        } else {
+          details.textContent = 'اضغط على «تحديث موقعي الآن» لتحديد موقعك الحقيقي.';
+          homeStatus.textContent = 'غير محدد بعد';
+          link.classList.add('hidden');
+        }
+      }
+    }
+
+    function updateMyLocation() {
+      if (hideLocation) {
+        alert('موقعك مخفي حالياً. اضغط «إظهار موقعي» أولاً.');
+        return;
+      }
+      if (!navigator.geolocation) {
+        alert('جهازك أو المتصفح لا يدعم تحديد الموقع.');
+        return;
+      }
+      document.getElementById('locDetails').textContent = 'جاري تحديد موقعك...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords = {
+            lat: Number(pos.coords.latitude.toFixed(5)),
+            lng: Number(pos.coords.longitude.toFixed(5)),
+          };
+          safeSet(STORAGE_LOC, JSON.stringify(coords));
+          renderLocationUI();
+        },
+        () => {
+          document.getElementById('locDetails').textContent = 'تعذر تحديد الموقع. تأكد من السماح للمتصفح بالوصول للموقع من إعدادات الآيفون.';
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
