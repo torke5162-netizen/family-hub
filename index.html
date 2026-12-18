@@ -215,7 +215,7 @@
       const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
       const [globalSearchQuery, setGlobalSearchQuery] = useState('');
       const [toasts, setToasts] = useState([]);
-
+const [chatInput, setChatInput] = useState('');
       // First-time Name State
       const [savedName, setSavedName] = useState(() => safeGetStorage('family_hub_user_name', ''));
       const [savedUserId, setSavedUserId] = useState(() => safeGetStorage('family_hub_user_id', 'fh_' + Date.now()));
@@ -603,7 +603,7 @@
       };
 
       // Chat View
-      const [chatInput, setChatInput] = useState('');
+      
       const renderChat = () => (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
