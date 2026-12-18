@@ -8,8 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="دليل العائلة" />
-<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='36' fill='%23064e3b'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='88' fill='%23d4af37'>ع</text></svg>" />
-<meta name="apple-mobile-web-app-title" content="دليل العائلة" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='36' fill='%23064e3b'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='88' fill='%23d4af37'>ع</text></svg>" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -228,72 +227,73 @@
         try { return JSON.parse(safeGetStorage('family_hub_my_location', 'null')); } catch { return null; }
       });
       const [locStatus, setLocStatus] = useState('');
-const [myCity, setMyCity] = useState(() => safeGetStorage('family_hub_my_city', 'الطائف'));
-const [prayerTimings, setPrayerTimings] = useState(null);
-const [nextPrayer, setNextPrayer] = useState({ name: '', remaining: '' });
+      const [myCity, setMyCity] = useState(() => safeGetStorage('family_hub_my_city', 'الطائف'));
+      const [prayerTimings, setPrayerTimings] = useState(null);
+      const [nextPrayer, setNextPrayer] = useState({ name: '', remaining: '' });
 
-const PRAYER_NAMES = { Fajr: 'الفجر', Sunrise: 'الشروق', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء' };
+      const PRAYER_NAMES = { Fajr: 'الفجر', Sunrise: 'الشروق', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء' };
 
-const fetchCityName = async (lat, lng) => {
-  try {
-    const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=ar`);
-    const data = await res.json();
-    const city = data.city || data.locality || data.principalSubdivision || 'الطائف';
-    setMyCity(city);
-    safeSetStorage('family_hub_my_city', city);
-  } catch {}
-};
+      const fetchCityName = async (lat, lng) => {
+        try {
+          const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=ar`);
+          const data = await res.json();
+          const city = data.city || data.locality || data.principalSubdivision || 'الطائف';
+          setMyCity(city);
+          safeSetStorage('family_hub_my_city', city);
+        } catch {}
+      };
 
-const fetchPrayerTimes = async (lat, lng) => {
-  try {
-    const res = await fetch(`https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lng}&method=4`);
-    const json = await res.json();
-    if (json?.data?.timings) setPrayerTimings(json.data.timings);
-  } catch {}
-};
+      const fetchPrayerTimes = async (lat, lng) => {
+        try {
+          const res = await fetch(`https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lng}&method=4`);
+          const json = await res.json();
+          if (json?.data?.timings) setPrayerTimings(json.data.timings);
+        } catch {}
+      };
 
-useEffect(() => {
-  if (myLocation?.lat && myLocation?.lng) {
-    fetchCityName(myLocation.lat, myLocation.lng);
-    fetchPrayerTimes(myLocation.lat, myLocation.lng);
-  } else {
-    fetchPrayerTimes(21.2703, 40.4158);
-  }
-}, [myLocation?.lat, myLocation?.lng]);
+      useEffect(() => {
+        if (myLocation?.lat && myLocation?.lng) {
+          fetchCityName(myLocation.lat, myLocation.lng);
+          fetchPrayerTimes(myLocation.lat, myLocation.lng);
+        } else {
+          fetchPrayerTimes(21.2703, 40.4158);
+        }
+      }, [myLocation?.lat, myLocation?.lng]);
 
-useEffect(() => {
-  if (!prayerTimings) return;
-  const order = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
-  const calcNext = () => {
-    const now = new Date();
-    let targetName = '', targetDate = null;
-    for (const key of order) {
-      const t = prayerTimings[key];
-      if (!t) continue;
-      const [hh, mm] = t.split(':').map(Number);
-      const d = new Date(now);
-      d.setHours(hh, mm, 0, 0);
-      if (d > now) { targetName = PRAYER_NAMES[key]; targetDate = d; break; }
-    }
-    if (!targetDate && prayerTimings.Fajr) {
-      const [hh, mm] = prayerTimings.Fajr.split(':').map(Number);
-      const d = new Date(now);
-      d.setDate(d.getDate() + 1);
-      d.setHours(hh, mm, 0, 0);
-      targetName = PRAYER_NAMES.Fajr;
-      targetDate = d;
-    }
-    if (targetDate) {
-      const diff = Math.max(0, Math.floor((targetDate - now) / 1000));
-      const pad = (n) => String(n).padStart(2, '0');
-      setNextPrayer({ name: targetName, remaining: `${pad(Math.floor(diff / 3600))}:${pad(Math.floor((diff % 3600) / 60))}:${pad(diff % 60)}` });
-    }
-  };
-  calcNext();
-  const timer = setInterval(calcNext, 1000);
-  return () => clearInterval(timer);
-}, [prayerTimings]);
-      // Local Data Collections (تحفظ تلقائياً في الجهاز حتى تربطها بـ Firebase)
+      useEffect(() => {
+        if (!prayerTimings) return;
+        const order = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+        const calcNext = () => {
+          const now = new Date();
+          let targetName = '', targetDate = null;
+          for (const key of order) {
+            const t = prayerTimings[key];
+            if (!t) continue;
+            const [hh, mm] = t.split(':').map(Number);
+            const d = new Date(now);
+            d.setHours(hh, mm, 0, 0);
+            if (d > now) { targetName = PRAYER_NAMES[key]; targetDate = d; break; }
+          }
+          if (!targetDate && prayerTimings.Fajr) {
+            const [hh, mm] = prayerTimings.Fajr.split(':').map(Number);
+            const d = new Date(now);
+            d.setDate(d.getDate() + 1);
+            d.setHours(hh, mm, 0, 0);
+            targetName = PRAYER_NAMES.Fajr;
+            targetDate = d;
+          }
+          if (targetDate) {
+            const diff = Math.max(0, Math.floor((targetDate - now) / 1000));
+            const pad = (n) => String(n).padStart(2, '0');
+            setNextPrayer({ name: targetName, remaining: `${pad(Math.floor(diff / 3600))}:${pad(Math.floor((diff % 3600) / 60))}:${pad(diff % 60)}` });
+          }
+        };
+        calcNext();
+        const timer = setInterval(calcNext, 1000);
+        return () => clearInterval(timer);
+      }, [prayerTimings]);
+
+      // Local Data Collections
       const loadCol = (key, def = []) => {
         try { return JSON.parse(safeGetStorage('fh_col_' + key, 'null')) || def; } catch { return def; }
       };
@@ -345,12 +345,11 @@ useEffect(() => {
             setMyLocation(coords);
             setLocStatus('ok');
             safeSetStorage('family_hub_my_location', JSON.stringify(coords));
-        
             fetchCityName(coords.lat, coords.lng);
-fetchPrayerTimes(coords.lat, coords.lng);   addToast('تم تحديث موقعك الجغرافي بنجاح')
-addToast('تم تحديد موقعك الجغرافي بنجاح');
-},        
-  () => {
+            fetchPrayerTimes(coords.lat, coords.lng);
+            addToast('تم تحديد موقعك الجغرافي بنجاح');
+          },
+          () => {
             setLocStatus('denied');
             addToast('تعذر تحديد الموقع. تأكد من السماح للمتصفح بالوصول للموقع.', 'error');
           },
@@ -473,15 +472,15 @@ addToast('تم تحديد موقعك الجغرافي بنجاح');
                 </div>
                 <div>
                   <p className="text-emerald-200 text-xs mb-1">مرحباً بعودتك في دليل العائلة</p>
-                <div className="flex flex-wrap items-center gap-2">
-  <h2 className="text-2xl sm:text-3xl font-bold">{savedName}</h2>
-  {nextPrayer.name && (
-    <span className="px-2.5 py-1 rounded-full bg-white/15 border border-[#d4af37]/50 text-[11px] font-bold text-[#d4af37] flex items-center gap-1.5">
-      <Icon name="clock" className="w-3.5 h-3.5" />
-      {nextPrayer.name} بعد {nextPrayer.remaining}
-    </span>
-  )}
-</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-2xl sm:text-3xl font-bold">{savedName}</h2>
+                    {nextPrayer.name && (
+                      <span className="px-2.5 py-1 rounded-full bg-white/15 border border-[#d4af37]/50 text-[11px] font-bold text-[#d4af37] flex items-center gap-1.5">
+                        <Icon name="clock" className="w-3.5 h-3.5" />
+                        {nextPrayer.name} بعد {nextPrayer.remaining}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs text-amber-200/90">
                     <span>{formatHijriDate()}</span>
                     <span className="opacity-50">•</span>
@@ -737,14 +736,14 @@ addToast('تم تحديد موقعك الجغرافي بنجاح');
                   <div className="rounded-3xl bg-white dark:bg-slate-900 border border-[#d4af37]/40 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                       <h3 className="font-bold text-sm text-[#064e3b] dark:text-[#d4af37]">موقعي الجغرافي (GPS)</h3>
-                      <p className="text-xs text-slate-500 mt-
-   {locationHidden
-  ? 'موقعك مخفي حالياً.'
-  : myLocation
-    ? `📍 ${myCity} (${myLocation.lat.toFixed(4)}, ${myLocation.lng.toFixed(4)})`
-    : 'لم يتم تحديد الموقع بعد.'}
-</p>
-</div> 
+                      <p className="text-xs text-slate-500 mt-1">
+                        {locationHidden
+                          ? 'موقعك مخفي حالياً.'
+                          : myLocation
+                            ? `📍 ${myCity} (${myLocation.lat.toFixed(4)}, ${myLocation.lng.toFixed(4)})`
+                            : 'لم يتم تحديد الموقع بعد.'}
+                      </p>
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       <button onClick={() => toggleHideLocation(!locationHidden)} className="px-4 py-2 rounded-xl bg-[#f5f2eb] dark:bg-slate-800 text-xs font-bold">
                         {locationHidden ? 'إظهار موقعي' : 'إخفاء موقعي'}
